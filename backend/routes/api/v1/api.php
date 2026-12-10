@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\LocationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('apiLogs')->group(function (): void {
@@ -16,5 +17,13 @@ Route::middleware('apiLogs')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])
             ->middleware('throttle:api-writes')
             ->name('auth.logout');
+
+        Route::get('/locations', [LocationController::class, 'index'])
+            ->middleware('throttle:api-reads')
+            ->name('locations.index');
+
+        Route::get('/locations/{location}', [LocationController::class, 'show'])
+            ->middleware('throttle:api-reads')
+            ->name('locations.show');
     });
 });
