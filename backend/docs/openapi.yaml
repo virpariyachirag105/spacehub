@@ -1,0 +1,345 @@
+openapi: 3.0.3
+info:
+  title: SpaceHub Room Booking API
+  version: 1.0.0
+  description: REST API v1 for SpaceHub coworking room booking, availability search, effective-dated pricing, and multi-currency revenue reporting.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local Docker Compose server
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: SanctumToken
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    Location:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        timezone: { type: string, example: Asia/Kolkata }
+        currency: { type: string, enum: [INR, SGD, USD] }
+    RoomRate:
+      type: object
+      properties:
+        id: { type: integer }
+        hourly_rate: { type: integer, description: Amount in minor units }
+        effective_from: { type: string, format: date }
+        effective_to: { type: string, format: date, nullable: true }
+    Room:
+      type: object
+      properties:
+        id: { type: integer }
+        location_id: { type: integer }
+        name: { type: string }
+        floor: { type: string }
+        capacity: { type: integer }
+        is_active: { type: boolean }
+        currency: { type: string, enum: [INR, SGD] }
+        location: { $ref: '#/components/schemas/Location' }
+        current_rate: { $ref: '#/components/schemas/RoomRate' }
+    Booking:
+      type: object
+      properties:
+        id: { type: integer }
+        location_id: { type: integer }
+        room_id: { type: integer }
+        room_rate_id: { type: integer }
+        title: { type: string }
+        booked_by_name: { type: string }
+        timezone: { type: string }
+        start_time_utc: { type: string, format: date-time }
+        end_time_utc: { type: string, format: date-time }
+        start_time_local: { type: string, example: '2026-12-15 10:00' }
+        end_time_local: { type: string, example: '2026-12-15 12:00' }
+        duration_minutes: { type: integer }
+        hourly_rate_snapshot: { type: integer }
+        total_price: { type: integer }
+        currency: { type: string, enum: [INR, SGD] }
+        status: { type: string, enum: [confirmed, cancelled] }
+security:
+  - BearerAuth: []
+paths:
+  /auth/login:
+    post:
+      summary: Authenticate and issue a Sanctum Bearer token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: admin@spacehub.test }
+                password: { type: string, example: password }
+      responses:
+        '200': { description: Authenticated }
+        '401': { description: Invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '422': { description: Validation error, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '429': { description: Rate limit exceeded }
+  /auth/me:
+    get:
+      summary: Get authenticated user profile
+      responses:
+        '200': { description: Current user }
+        '401': { description: Unauthenticated }
+  /auth/logout:
+    post:
+      summary: Revoke current Bearer token
+      responses:
+        '200': { description: Logged out }
+        '401': { description: Unauthenticated }
+  /locations:
+    get:
+      summary: List locations (paginated, role-scoped)
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer }
+      responses:
+        '200': { description: Paginated locations }
+  /locations/{location}:
+    get:
+      summary: Show location details
+      parameters:
+        - in: path
+          name: location
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Location }
+        '403': { description: Forbidden }
+        '404': { description: Not found }
+  /rooms:
+    get:
+      summary: List rooms (paginated, role-scoped)
+      parameters:
+        - in: query
+          name: location_id
+          schema: { type: integer }
+        - in: query
+          name: page
+          schema: { type: integer }
+      responses:
+        '200': { description: Paginated rooms }
+    post:
+      summary: Create a room with initial hourly rate (Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [location_id, name, floor, capacity, hourly_rate, effective_from]
+              properties:
+                location_id: { type: integer }
+                name: { type: string }
+                floor: { type: string }
+                capacity: { type: integer }
+                hourly_rate: { type: integer }
+                effective_from: { type: string, format: date }
+      responses:
+        '201': { description: Created }
+        '403': { description: Forbidden }
+        '422': { description: Validation error }
+  /rooms/available:
+    get:
+      summary: Search available rooms for a local date and time range
+      parameters:
+        - in: query
+          name: date
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: start_time
+          required: true
+          schema: { type: string, example: '10:00' }
+        - in: query
+          name: end_time
+          required: true
+          schema: { type: string, example: '12:00' }
+        - in: query
+          name: capacity
+          required: true
+          schema: { type: integer, example: 6 }
+        - in: query
+          name: location_id
+          schema: { type: integer }
+      responses:
+        '200': { description: Available rooms with slot pricing }
+        '422': { description: Validation error }
+  /rooms/{room}:
+    get:
+      summary: Show room details
+      parameters:
+        - in: path
+          name: room
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Room }
+        '403': { description: Forbidden }
+    put:
+      summary: Update room details (Admin only)
+      parameters:
+        - in: path
+          name: room
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                floor: { type: string }
+                capacity: { type: integer }
+                is_active: { type: boolean }
+      responses:
+        '200': { description: Updated }
+        '403': { description: Forbidden }
+  /rooms/{room}/rates:
+    post:
+      summary: Add an effective-dated hourly rate to a room (Admin only)
+      parameters:
+        - in: path
+          name: room
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hourly_rate, effective_from]
+              properties:
+                hourly_rate: { type: integer }
+                effective_from: { type: string, format: date }
+      responses:
+        '201': { description: Created }
+        '403': { description: Forbidden }
+        '422': { description: Validation error }
+  /bookings:
+    get:
+      summary: List bookings (paginated day view with filters)
+      parameters:
+        - in: query
+          name: date
+          schema: { type: string, format: date }
+        - in: query
+          name: location_id
+          schema: { type: integer }
+        - in: query
+          name: room_id
+          schema: { type: integer }
+        - in: query
+          name: status
+          schema: { type: string, enum: [confirmed, cancelled] }
+      responses:
+        '200': { description: Paginated bookings }
+    post:
+      summary: Create a booking (local time 08:00-20:00, max 4h)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [room_id, title, booked_by_name, start_time, end_time]
+              properties:
+                room_id: { type: integer }
+                title: { type: string }
+                booked_by_name: { type: string }
+                start_time: { type: string, example: '2026-12-20 10:00' }
+                end_time: { type: string, example: '2026-12-20 12:00' }
+      responses:
+        '201': { description: Created }
+        '403': { description: Forbidden }
+        '409': { description: Overlapping booking conflict }
+        '422': { description: Validation error }
+  /bookings/{booking}:
+    get:
+      summary: Show booking details
+      parameters:
+        - in: path
+          name: booking
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Booking }
+        '403': { description: Forbidden }
+  /bookings/{booking}/cancel:
+    post:
+      summary: Soft-cancel a booking without deleting record
+      parameters:
+        - in: path
+          name: booking
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Cancelled }
+        '403': { description: Forbidden }
+        '422': { description: Already cancelled }
+  /currency-rates:
+    get:
+      summary: List stored exchange rates (Admin only)
+      responses:
+        '200': { description: Paginated exchange rates }
+        '403': { description: Forbidden }
+    post:
+      summary: Add an effective-dated exchange rate (Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_currency, to_currency, rate, effective_from]
+              properties:
+                from_currency: { type: string, enum: [INR, SGD, USD] }
+                to_currency: { type: string, enum: [INR, SGD, USD] }
+                rate: { type: string, example: '0.0120000000' }
+                effective_from: { type: string, format: date }
+      responses:
+        '201': { description: Created }
+        '403': { description: Forbidden }
+  /reports/revenue:
+    get:
+      summary: Generate revenue report in INR, SGD, or USD (Admin only)
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: currency
+          required: true
+          schema: { type: string, enum: [INR, SGD, USD] }
+        - in: query
+          name: location_id
+          schema: { type: integer }
+      responses:
+        '200': { description: Revenue report }
+        '403': { description: Forbidden }
