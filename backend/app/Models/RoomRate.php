@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\RoomRateFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property CarbonImmutable $effective_from
+ * @property CarbonImmutable|null $effective_to
+ */
 class RoomRate extends Model
 {
     /** @use HasFactory<RoomRateFactory> */

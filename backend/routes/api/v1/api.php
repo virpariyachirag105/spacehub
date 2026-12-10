@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\LocationController;
+use App\Http\Controllers\Api\V1\RoomController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('apiLogs')->group(function (): void {
@@ -25,5 +26,16 @@ Route::middleware('apiLogs')->group(function (): void {
         Route::get('/locations/{location}', [LocationController::class, 'show'])
             ->middleware('throttle:api-reads')
             ->name('locations.show');
+
+        Route::middleware('throttle:api-reads')->group(function (): void {
+            Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
+            Route::get('/rooms/{room}', [RoomController::class, 'show'])->name('rooms.show');
+        });
+
+        Route::middleware('throttle:api-writes')->group(function (): void {
+            Route::post('/rooms', [RoomController::class, 'store'])->name('rooms.store');
+            Route::put('/rooms/{room}', [RoomController::class, 'update'])->name('rooms.update');
+            Route::post('/rooms/{room}/rates', [RoomController::class, 'storeRate'])->name('rooms.rates.store');
+        });
     });
 });
