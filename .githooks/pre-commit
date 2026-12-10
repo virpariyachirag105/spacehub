@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+BACKEND_DIR="$ROOT_DIR/backend"
+
+echo "Running Laravel Pint check..."
+if [ -x "$BACKEND_DIR/vendor/bin/pint" ]; then
+    (cd "$BACKEND_DIR" && ./vendor/bin/pint --test)
+elif command -v docker >/dev/null 2>&1 && docker compose ps --status running --services 2>/dev/null | grep -q "^app$"; then
+    docker compose exec -T app ./vendor/bin/pint --test
+else
+    echo "Skipping Pint: vendor/bin/pint not found and Docker app container is not running."
+fi
+
+echo "Running PHPStan (Larastan) static analysis..."
+if [ -x "$BACKEND_DIR/vendor/bin/phpstan" ]; then
+    (cd "$BACKEND_DIR" && ./vendor/bin/phpstan analyse --no-progress)
+elif command -v docker >/dev/null 2>&1 && docker compose ps --status running --services 2>/dev/null | grep -q "^app$"; then
+    docker compose exec -T app ./vendor/bin/phpstan analyse --no-progress
+else
+    echo "Skipping PHPStan: vendor/bin/phpstan not found and Docker app container is not running."
+fi

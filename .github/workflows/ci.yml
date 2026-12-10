@@ -12,8 +12,24 @@ on:
 
 jobs:
   tests:
-    name: Laravel Tests
+    name: Laravel Quality & Tests
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root_password
+          MYSQL_DATABASE: spacehub_test
+          MYSQL_USER: spacehub_test_user
+          MYSQL_PASSWORD: test_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
 
     steps:
       - name: Checkout code
@@ -23,24 +39,25 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: mbstring, pdo_mysql, pdo_sqlite, bcmath, intl, zip
+          extensions: mbstring, pdo_mysql, bcmath, intl, zip
           coverage: none
 
       - name: Install Composer dependencies
         working-directory: backend
         run: composer install --prefer-dist --no-progress --no-interaction
 
-      - name: Check PHP formatting
+      - name: Check PHP formatting (Pint)
         working-directory: backend
         run: ./vendor/bin/pint --test
 
-      # - name: Generate application key
-      #   working-directory: backend
-      #   run: php artisan key:generate
+      - name: Run static analysis (Larastan)
+        working-directory: backend
+        run: ./vendor/bin/phpstan analyse --no-progress
 
-      - name: Run Laravel tests
+      - name: Run Laravel tests (MySQL 8.4)
         working-directory: backend
         env:
           APP_ENV: testing
           APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_HOST: 127.0.0.1
         run: php artisan test
