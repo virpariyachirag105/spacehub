@@ -34,6 +34,11 @@ jobs:
         working-directory: backend
         run: ./vendor/bin/pint --test
 
+      - name: Generate application key
+        working-directory: backend
+        run: php artisan key:generate
+
       - name: Run Laravel tests
         working-directory: backend
+        run: php artisan key:generate
         run: php artisan test
