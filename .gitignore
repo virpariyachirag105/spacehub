@@ -1,0 +1,25 @@
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Laravel environment
+backend/.env
+backend/.env.*
+
+# Dependencies
+backend/vendor/
+backend/node_modules/
+
+# Laravel generated files
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/
+
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
