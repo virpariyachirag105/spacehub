@@ -3,10 +3,16 @@
 namespace App\Models;
 
 use App\Enums\Currency;
+use Carbon\CarbonImmutable;
 use Database\Factories\CurrencyRateFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property Currency $from_currency
+ * @property Currency $to_currency
+ * @property CarbonImmutable $effective_from
+ */
 class CurrencyRate extends Model
 {
     /** @use HasFactory<CurrencyRateFactory> */
