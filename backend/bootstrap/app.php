@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\BookingOverlapException;
 use App\Http\Middleware\ApiLogMiddleware;
 use App\Http\Middleware\ForceJsonResponse;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -40,6 +41,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
+            }
+
+            if ($e instanceof BookingOverlapException) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                    'errors' => [
+                        'start_time' => [$e->getMessage()],
+                    ],
+                ], Response::HTTP_CONFLICT);
             }
 
             if ($e instanceof ValidationException) {

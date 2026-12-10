@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BookingStatus;
 use App\Enums\Currency;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property CarbonImmutable $start_time
+ * @property CarbonImmutable $end_time
+ * @property CarbonImmutable|null $cancelled_at
+ * @property Currency $currency
+ * @property BookingStatus $status
+ */
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */

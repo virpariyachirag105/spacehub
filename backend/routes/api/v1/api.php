@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\RoomController;
 use Illuminate\Support\Facades\Route;
@@ -28,14 +29,21 @@ Route::middleware('apiLogs')->group(function (): void {
             ->name('locations.show');
 
         Route::middleware('throttle:api-reads')->group(function (): void {
+            Route::get('/rooms/available', [BookingController::class, 'available'])->name('rooms.available');
             Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
             Route::get('/rooms/{room}', [RoomController::class, 'show'])->name('rooms.show');
+
+            Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+            Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
         });
 
         Route::middleware('throttle:api-writes')->group(function (): void {
             Route::post('/rooms', [RoomController::class, 'store'])->name('rooms.store');
             Route::put('/rooms/{room}', [RoomController::class, 'update'])->name('rooms.update');
             Route::post('/rooms/{room}/rates', [RoomController::class, 'storeRate'])->name('rooms.rates.store');
+
+            Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+            Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
         });
     });
 });
