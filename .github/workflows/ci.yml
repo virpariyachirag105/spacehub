@@ -52,7 +52,7 @@ jobs:
 
       - name: Run static analysis (Larastan)
         working-directory: backend
-        run: ./vendor/bin/phpstan analyse --no-progress
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
 
       - name: Run Laravel tests (MySQL 8.4)
         working-directory: backend

@@ -33,11 +33,10 @@ docker compose exec app php artisan test
 
 ```bash
 docker compose exec app ./vendor/bin/pint --test
-docker compose exec app ./vendor/bin/phpstan analyse --no-progress
+docker compose exec app ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
 ```
 
 ### API Documentation & Postman
-- OpenAPI 3.0 specification: `backend/docs/openapi.yaml`
 - Postman v2.1 collection: `backend/docs/spacehub.postman_collection.json` (run **Auth → Login (Admin)** first to populate `{{token}}` automatically).
 
 ---
@@ -76,4 +75,4 @@ docker compose exec app ./vendor/bin/phpstan analyse --no-progress
 ---
 
 ## AI Tools Used
-- Used **Antigravity (AI coding assistant)** to review the initial Docker/CI setup, design the layered architecture and database schema, scaffold services/controllers/Blade views/tests, and draft `QUERIES.md` and `openapi.yaml`. Every file, migration, service, and test was reviewed, formatted with Pint, and verified with Larastan and PHPUnit.
+- Used **Antigravity (AI coding assistant)** to review the initial Docker/CI setup, design the layered architecture and database schema, scaffold services/controllers/Blade views/tests, and draft `QUERIES.md` Every file, migration, service, and test was reviewed, formatted with Pint, and verified with Larastan and PHPUnit.
