@@ -51,14 +51,14 @@ class BookingController extends Controller
         return BookingResource::collection($bookings);
     }
 
-    public function show(Booking $booking): BookingResource
-    {
-        $this->authorize('view', $booking);
+    // public function show(Booking $booking): BookingResource
+    // {
+    //     $this->authorize('view', $booking);
 
-        $booking->load(['location', 'room', 'creator', 'canceller']);
+    //     $booking->load(['location', 'room', 'creator', 'canceller']);
 
-        return new BookingResource($booking);
-    }
+    //     return new BookingResource($booking);
+    // }
 
     public function store(StoreBookingRequest $request): JsonResponse
     {
@@ -66,7 +66,7 @@ class BookingController extends Controller
         $data = $request->validated();
 
         $room = Room::query()->findOrFail($data['room_id']);
-        $this->authorize('createForRoom', [Booking::class, $room]);
+        $this->authorize('create', [Booking::class, $room]);
 
         /** @var User $user */
         $user = $request->user();

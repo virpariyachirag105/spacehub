@@ -40,17 +40,17 @@ class RoomController extends Controller
         return RoomResource::collection($rooms);
     }
 
-    public function show(Room $room): RoomResource
-    {
-        $this->authorize('view', $room);
-
-        $room->load([
-            'location',
-            'rates' => static fn ($q) => $q->orderByDesc('effective_from'),
-        ]);
-
-        return new RoomResource($room);
-    }
+    // public function show(Room $room): RoomResource
+    // {
+    //     $this->authorize('view', $room);
+    //
+    //     $room->load([
+    //         'location',
+    //         'rates' => static fn ($q) => $q->orderByDesc('effective_from'),
+    //     ]);
+    //
+    //     return new RoomResource($room);
+    // }
 
     public function store(StoreRoomRequest $request): JsonResponse
     {

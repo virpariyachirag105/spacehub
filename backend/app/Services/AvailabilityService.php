@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class AvailabilityService
 {
@@ -29,6 +30,14 @@ class AvailabilityService
         int $capacity,
         ?int $locationId = null,
     ): Collection {
+        // Validate timezone-independent slot rules (order, 08:00-20:00, max 4h) up front.
+        $this->bookingService->validateLocalWindow(
+            CarbonImmutable::parse("{$date} {$startTime}", 'UTC'),
+            CarbonImmutable::parse("{$date} {$endTime}", 'UTC'),
+            'UTC',
+            rejectPast: false,
+        );
+
         $roomsQuery = Room::query()
             ->active()
             ->with('location')
@@ -45,13 +54,18 @@ class AvailabilityService
 
         $rooms = $roomsQuery->get();
         $results = collect();
+        $hasFutureLocation = false;
 
         foreach ($rooms as $room) {
             $timezone = $room->location->timezone;
             $startLocal = CarbonImmutable::parse("{$date} {$startTime}", $timezone);
             $endLocal = CarbonImmutable::parse("{$date} {$endTime}", $timezone);
 
-            $this->bookingService->validateLocalWindow($startLocal, $endLocal, $timezone);
+            if ($startLocal->lessThanOrEqualTo(CarbonImmutable::now($timezone))) {
+                continue;
+            }
+
+            $hasFutureLocation = true;
 
             $isBooked = Booking::query()
                 ->where('room_id', $room->id)
@@ -71,6 +85,12 @@ class AvailabilityService
                 'total_price' => Money::calculateHourlyTotal($rate->hourly_rate, $durationMinutes),
                 'currency' => $room->location->currency->value,
                 'duration_minutes' => $durationMinutes,
+            ]);
+        }
+
+        if ($rooms->isNotEmpty() && ! $hasFutureLocation) {
+            throw ValidationException::withMessages([
+                'start_time' => ['Bookings cannot be created in the past.'],
             ]);
         }
 

@@ -76,7 +76,7 @@ class BookingController extends Controller
         $data = $request->validated();
 
         $room = Room::query()->findOrFail($data['room_id']);
-        $this->authorize('createForRoom', [Booking::class, $room]);
+        $this->authorize('create', [Booking::class, $room]);
 
         /** @var User $user */
         $user = $request->user();

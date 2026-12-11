@@ -34,7 +34,7 @@ class PolicyAuthorizationTest extends TestCase
         $this->assertTrue($roomPolicy->update($admin, $singaporeRoom));
         $this->assertTrue($roomPolicy->manageRate($admin, $singaporeRoom));
         $this->assertTrue($bookingPolicy->view($admin, $mumbaiBooking));
-        $this->assertTrue($bookingPolicy->createForRoom($admin, $singaporeRoom));
+        $this->assertTrue($bookingPolicy->create($admin, $singaporeRoom));
         $this->assertTrue($bookingPolicy->cancel($admin, $mumbaiBooking));
     }
 
@@ -64,8 +64,8 @@ class PolicyAuthorizationTest extends TestCase
 
         $this->assertTrue($bookingPolicy->view($mumbaiStaff, $mumbaiBooking));
         $this->assertFalse($bookingPolicy->view($mumbaiStaff, $singaporeBooking));
-        $this->assertTrue($bookingPolicy->createForRoom($mumbaiStaff, $mumbaiRoom));
-        $this->assertFalse($bookingPolicy->createForRoom($mumbaiStaff, $singaporeRoom));
+        $this->assertTrue($bookingPolicy->create($mumbaiStaff, $mumbaiRoom));
+        $this->assertFalse($bookingPolicy->create($mumbaiStaff, $singaporeRoom));
         $this->assertTrue($bookingPolicy->cancel($mumbaiStaff, $mumbaiBooking));
         $this->assertFalse($bookingPolicy->cancel($mumbaiStaff, $singaporeBooking));
     }

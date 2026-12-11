@@ -18,7 +18,7 @@ class BookingPolicy
         return $user->canAccessLocation($booking->location_id);
     }
 
-    public function createForRoom(User $user, Room $room): bool
+    public function create(User $user, Room $room): bool
     {
         return $user->canAccessLocation($room->location_id);
     }

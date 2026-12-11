@@ -205,4 +205,33 @@ class BookingTest extends TestCase
             ->assertJsonPath('data.0.total_price', 240000)
             ->assertJsonPath('data.0.currency', 'INR');
     }
+
+    public function test_available_rooms_across_all_locations_skips_locations_where_slot_is_past(): void
+    {
+        // 16:00 IST in Mumbai = 18:30 SGT in Singapore
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-15 16:00:00', 'Asia/Kolkata'));
+
+        $mumbai = Location::factory()->create(['name' => 'Mumbai', 'timezone' => 'Asia/Kolkata', 'currency' => Currency::INR]);
+        $singapore = Location::factory()->create(['name' => 'Singapore', 'timezone' => 'Asia/Singapore', 'currency' => Currency::SGD]);
+
+        $mumbaiRoom = Room::factory()->create(['location_id' => $mumbai->id, 'name' => 'Mumbai Room', 'capacity' => 6]);
+        $singaporeRoom = Room::factory()->create(['location_id' => $singapore->id, 'name' => 'Singapore Room', 'capacity' => 6]);
+
+        RoomRate::factory()->create(['room_id' => $mumbaiRoom->id, 'hourly_rate' => 100000, 'effective_from' => '2026-12-01']);
+        RoomRate::factory()->create(['room_id' => $singaporeRoom->id, 'hourly_rate' => 10000, 'effective_from' => '2026-12-01']);
+
+        $admin = User::factory()->admin()->create();
+        Sanctum::actingAs($admin);
+
+        // 17:00-18:00 is future in Mumbai (16:00 IST) but past in Singapore (18:30 SGT)
+        $this->get('/api/v1/rooms/available?date=2026-12-15&start_time=17:00&end_time=18:00&capacity=4')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $mumbaiRoom->id);
+
+        // 10:00-11:00 is past in both locations -> 422
+        $this->get('/api/v1/rooms/available?date=2026-12-15&start_time=10:00&end_time=11:00&capacity=4')
+            ->assertStatus(422)
+            ->assertJsonStructure(['message', 'errors' => ['start_time']]);
+    }
 }

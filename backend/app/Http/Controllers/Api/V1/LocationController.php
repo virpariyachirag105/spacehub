@@ -33,10 +33,10 @@ class LocationController extends Controller
         return LocationResource::collection($locations);
     }
 
-    public function show(Location $location): LocationResource
-    {
-        $this->authorize('view', $location);
-
-        return new LocationResource($location);
-    }
+    // public function show(Location $location): LocationResource
+    // {
+    //     $this->authorize('view', $location);
+    //
+    //     return new LocationResource($location);
+    // }
 }
